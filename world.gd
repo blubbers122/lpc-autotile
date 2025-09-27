@@ -118,7 +118,7 @@ const LOCAL_ATLAS_OFFSETS: Array[Vector2i] = [
 #
 	#Vector2i(0,6), # 0110
 	#Vector2i(1,6), # 1001
-	Vector2i(30,0), # not used
+	Vector2i(0,5), # 0000 - use center tile for isolated terrain
 	Vector2i(0,2), # 0001
 	Vector2i(2,2), # 0010
 	Vector2i(1,2), # 0011
@@ -147,15 +147,18 @@ const LOCAL_ATLAS_OFFSETS: Array[Vector2i] = [
 func _ready() -> void:
 	for x: int in range(-20, 20):
 		for y: int in range(-20, 20):
-			set_tile(Vector2i(x, y), TerrainType.ICE)
+			set_tile(Vector2i(x, y), TerrainType.DIRT_TAN)
 
 func get_atlas_coords(terrain_type: TerrainType, bitmask: int) -> Vector2i:
 	var atlas_coords: Vector2i = id_to_atlas_coords(TERRAIN_TO_TILE_INDEX[terrain_type])
-	#print('base atlas')
+	#print('base atlas', atlas_coords)
 	var terrain_chunk_coords: Vector2i = atlas_coords / TERRAIN_TILE_CHUNK_DIMENSIONS
+	#print('terrain_chunk_coords', terrain_chunk_coords)
 	#top left of terrain chunk in atlas
 	atlas_coords = terrain_chunk_coords * TERRAIN_TILE_CHUNK_DIMENSIONS
+	#print("top left of terrain chunk", atlas_coords)
 	atlas_coords += LOCAL_ATLAS_OFFSETS[bitmask]
+	#print('atlas coords', atlas_coords)
 	return atlas_coords
 
 func id_to_atlas_coords(id: int) -> Vector2i:
@@ -172,50 +175,50 @@ func get_tile(cell: Vector2i) -> TerrainType:
 	var terrain_chunk_coords: Vector2i = atlas_coords / TERRAIN_TILE_CHUNK_DIMENSIONS
 	
 	var id: int = terrain_chunk_coords.y * TERRAINS_PER_ROW + terrain_chunk_coords.x
+	#print('tile is ', id)
 	return id as TerrainType
 
 func update_display_tilemaps(cell: Vector2i) -> void:
-	#var top_left: Vector2i = cell + NEIGHBORS[0]
-	#var top_right: Vector2i = cell + NEIGHBORS[1]
-	#var bottom_left: Vector2i = cell + NEIGHBORS[2]
-	#var bottom_right: Vector2i = cell + NEIGHBORS[3]
 	for i: int in NEIGHBORS.size():
-		#var tilemap: TileMapLayer = display_tilemaps[i]
 		var new_cell: Vector2i = cell + NEIGHBORS[i];
-		#var atlas_coords: Variant = 
 		update_display_tilemap(new_cell)
-		#var atlas_coords: Vector2i
-		# find 
-		#if atlas_coords != null and atlas_coords is Vector2i:
-			#var coords: Vector2i = atlas_coords
-			#tilemap.set_cell(new_cell, SOURCE_ID, coords);
-		#else:
-			#tilemap.erase_cell(new_cell)
 			
 
 func get_autotile_bit(terrain_check: TerrainType, coords: Vector2i) -> int:
 	var bits: PackedInt32Array = [0,0,0,0]
 	
 	for i: int in bits.size():
-		if get_tile(coords + NEIGHBORS[i]) == terrain_check:
+		if get_tile(coords - NEIGHBORS[i]) == terrain_check:
 			bits[i] = 1
-	
+	#tl,tr,bl,br
 	return bits[0] + bits[1] * 2 + bits[2] * 4 + bits[3] * 8
 
 func update_display_tilemap(coords: Vector2i) -> void:
+	print("update display tilemap", coords)
 	# // get 4 world tile neighbours
-	var bottom_right_terrain: int = get_tile(coords - NEIGHBORS[0]);
-	var bottom_left_terrain: int = get_tile(coords - NEIGHBORS[1]);
-	var top_right_terrain: int = get_tile(coords - NEIGHBORS[2]);
-	var top_left_terrain: int = get_tile(coords - NEIGHBORS[3]);
+	var top_left_coords: Vector2i = coords + Vector2i(-1,-1)
+	var top_right_coords: Vector2i = coords + Vector2i(0,-1)
+	var bottom_left_coords: Vector2i = coords + Vector2i(-1,0)
+	var bottom_right_coords: Vector2i = coords + Vector2i(0,0)
 	
+	
+	var top_left_terrain: int = get_tile(top_left_coords);
+	var top_right_terrain: int = get_tile(top_right_coords);
+	var bottom_left_terrain: int = get_tile(bottom_left_coords);
+	var bottom_right_terrain: int = get_tile(bottom_right_coords);
+
+	display_tilemap1.erase_cell(coords)
+	display_tilemap2.erase_cell(coords)
+	display_tilemap3.erase_cell(coords)
+	display_tilemap4.erase_cell(coords)
+
 	var br_bitmask: int = get_autotile_bit(bottom_right_terrain, coords)
 	
 	var br_coords: Vector2i = get_atlas_coords(bottom_right_terrain, br_bitmask)
 	
 	var bl_bitmask: int = get_autotile_bit(bottom_left_terrain, coords)
 	
-	var bl_coords: Vector2i = get_atlas_coords(bottom_left_terrain, br_bitmask)
+	var bl_coords: Vector2i = get_atlas_coords(bottom_left_terrain, bl_bitmask)
 
 	var tr_bitmask: int = get_autotile_bit(top_right_terrain, coords)
 	
@@ -223,13 +226,14 @@ func update_display_tilemap(coords: Vector2i) -> void:
 
 	var tl_bitmask: int = get_autotile_bit(top_left_terrain, coords)
 	
+	print("tl terrain", top_left_terrain, 'tl bitmask', tl_bitmask)
 	var tl_coords: Vector2i = get_atlas_coords(top_left_terrain, tl_bitmask)
 	
 	display_tilemap1.set_cell(coords, SOURCE_ID, br_coords)
 	display_tilemap2.set_cell(coords, SOURCE_ID, bl_coords)
 	display_tilemap3.set_cell(coords, SOURCE_ID, tr_coords)
 	display_tilemap4.set_cell(coords, SOURCE_ID, tl_coords)
-	print("setting ", coords, ' to ', br_coords)
+	print("setting ", coords, ' to ', 'tl: ', tl_coords, 'tr:', tr_coords, 'bl: ', bl_coords, 'br: ', br_coords)
 	
 	#var atlas_coords: Vector2i = NEIGHBORS_TO_ATLAS_COORDS[encode_tile_id(top_left, top_right, bottom_left, bottom_right)]
 
@@ -241,6 +245,7 @@ func _process(_delta: float) -> void:
 	var mouse_pos: Vector2i = get_global_mouse_position()
 	var cell: Vector2i = world_tilemap.local_to_map(mouse_pos)
 	if Input.is_action_pressed("click"):
+		print('clicked', cell)
 		set_tile(cell, TerrainType.DIRT_BROWN)
 	elif Input.is_action_pressed("click_right"):
-		set_tile(cell, TerrainType.DIRT_TAN)
+		set_tile(cell, TerrainType.GRASS)
