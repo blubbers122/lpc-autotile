@@ -1490,18 +1490,16 @@ texture_region_size = Vector2i(32, 32)
 
 [sub_resource type="TileSet" id="TileSet_tlwt5"]
 tile_size = Vector2i(32, 32)
+custom_data_layer_0/name = "elevation"
+custom_data_layer_0/type = 2
 sources/1 = SubResource("TileSetAtlasSource_fj7yv")
 
-[node name="World" type="Node2D" node_paths=PackedStringArray("world_tilemap", "display_tilemap1", "display_tilemap2", "display_tilemap3", "display_tilemap4")]
+[node name="World" type="Node2D" node_paths=PackedStringArray("display_tilemap1", "display_tilemap2", "display_tilemap3", "display_tilemap4")]
 script = ExtResource("1_fj7yv")
-world_tilemap = NodePath("WorldMap")
 display_tilemap1 = NodePath("DisplayMap")
 display_tilemap2 = NodePath("DisplayMap2")
 display_tilemap3 = NodePath("DisplayMap3")
 display_tilemap4 = NodePath("DisplayMap4")
-
-[node name="WorldMap" type="TileMapLayer" parent="."]
-tile_set = SubResource("TileSet_tlwt5")
 
 [node name="DisplayMap" type="TileMapLayer" parent="."]
 position = Vector2(-16, -16)
@@ -1521,3 +1519,20 @@ position = Vector2(-16, -16)
 tile_set = SubResource("TileSet_tlwt5")
 
 [node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="CurrentBrushName" type="Label" parent="CanvasLayer"]
+unique_name_in_owner = true
+offset_right = 40.0
+offset_bottom = 23.0
+
+[node name="Instructions" type="Label" parent="CanvasLayer"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -23.0
+offset_right = 40.0
+grow_vertical = 0
+text = "left-click to set tiles
+mouse wheel to change terrain"
