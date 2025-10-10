@@ -223,9 +223,6 @@ func update_display_tilemap(coords: Vector2i) -> void:
 
 	for tilemap: TileMapLayer in display_tilemaps:
 		tilemap.erase_cell(coords)
-	
-	if top_left_tile == null or top_right_tile == null or bottom_left_tile == null or bottom_right_tile == null:
-		return
 
 	_terrain_data[0] = bottom_right_tile
 	_terrain_data[1] = bottom_left_tile
@@ -254,7 +251,6 @@ func update_display_tilemap(coords: Vector2i) -> void:
 	# Draw tiles, but skip duplicates where both terrain type AND atlas coords are identical
 	var layer_idx: int = 0
 	for i: int in 4:
-		# Skip if this tile is identical to the previous one (same terrain and same atlas coords)
 		if i > 0 and _terrain_data[i] == _terrain_data[i - 1] and _atlas_coords_data[i] == _atlas_coords_data[i - 1]:
 			continue
 		display_tilemaps[layer_idx].set_cell(coords, SOURCE_ID, _atlas_coords_data[i])
