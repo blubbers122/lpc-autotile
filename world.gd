@@ -273,12 +273,12 @@ func _process(_delta: float) -> void:
 		return
 	var mouse_pos: Vector2i = get_global_mouse_position()
 	var cell: Vector2i = display_tilemap1.local_to_map(mouse_pos)
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if Input.is_action_pressed("click"):
 		print('click')
 		set_tile(cell, brush_terrain)
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_WHEEL_DOWN):
+	if Input.is_action_just_pressed("scroll_down"):
 		brush_terrain = (brush_terrain + 1) % TERRAIN_NAMES.size()
 		current_brush_name.text = TERRAIN_NAMES[brush_terrain]
-	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_WHEEL_UP):
+	elif Input.is_action_pressed("scroll_up"):
 		brush_terrain = (brush_terrain - 1 + TERRAIN_NAMES.size()) % TERRAIN_NAMES.size()
 		current_brush_name.text = TERRAIN_NAMES[brush_terrain]

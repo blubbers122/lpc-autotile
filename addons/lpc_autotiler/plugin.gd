@@ -151,13 +151,19 @@ var current_terrain_label: Label
 var brush_terrain: int = TerrainType.DIRT_TAN
 var painting_enabled: bool = false
 
+# Brush modes
+enum BrushMode { PAINT, BUCKET, RECT, ERASE }
+var brush_mode: BrushMode = BrushMode.PAINT
+var mode_names: Array[String] = ["Paint", "Bucket", "Rect", "Erase"]
+
 # Current world reference
 var current_world: Node
 var current_world_path: String = ""
 
 # Dragging state
 var is_lmb_pressed: bool = false
-var last_painted_cell: Vector2i = Vector2i(-99999, -99999)  # Track last cell to avoid duplicates
+var last_painted_cell: Vector2i = Vector2i(-99999, -99999)
+var rect_start_cell: Vector2i = Vector2i.ZERO  # For rectangle mode
 
 
 func _enter_tree() -> void:
@@ -194,6 +200,39 @@ func _setup_ui() -> void:
 	# Separator
 	dock_panel.add_child(HSeparator.new())
 	
+	# Brush mode label
+	var mode_label = Label.new()
+	mode_label.text = "Brush Mode:"
+	dock_panel.add_child(mode_label)
+	
+	# Brush mode buttons container
+	var mode_buttons_container = HBoxContainer.new()
+	
+	var paint_btn = Button.new()
+	paint_btn.text = "Paint (B)"
+	paint_btn.pressed.connect(func(): _set_brush_mode(BrushMode.PAINT))
+	mode_buttons_container.add_child(paint_btn)
+	
+	var bucket_btn = Button.new()
+	bucket_btn.text = "Bucket (G)"
+	bucket_btn.pressed.connect(func(): _set_brush_mode(BrushMode.BUCKET))
+	mode_buttons_container.add_child(bucket_btn)
+	
+	var rect_btn = Button.new()
+	rect_btn.text = "Rect (R)"
+	rect_btn.pressed.connect(func(): _set_brush_mode(BrushMode.RECT))
+	mode_buttons_container.add_child(rect_btn)
+	
+	var erase_btn = Button.new()
+	erase_btn.text = "Erase (E)"
+	erase_btn.pressed.connect(func(): _set_brush_mode(BrushMode.ERASE))
+	mode_buttons_container.add_child(erase_btn)
+	
+	dock_panel.add_child(mode_buttons_container)
+	
+	# Separator
+	dock_panel.add_child(HSeparator.new())
+	
 	# Terrain label
 	current_terrain_label = Label.new()
 	current_terrain_label.text = "Current Terrain:"
@@ -208,7 +247,7 @@ func _setup_ui() -> void:
 	
 	# Help text
 	var help_label = Label.new()
-	help_label.text = "Controls:\nLeft Click: Paint\nScroll Up/Down: Cycle Terrain"
+	help_label.text = "Controls:\nG/B/R/E: Change mode\nLeft Click: Paint/Bucket\nDrag: Draw area\nScroll: Change terrain"
 	help_label.add_theme_font_size_override("font_size", 10)
 	help_label.modulate.a = 0.7
 	dock_panel.add_child(help_label)
@@ -273,8 +312,14 @@ func _update_world_reference() -> void:
 			current_world = null
 
 
+func _set_brush_mode(new_mode: BrushMode) -> void:
+	brush_mode = new_mode
+	print("🎨 Brush mode: ", mode_names[brush_mode])
+	_update_ui()
+
+
 func _update_ui() -> void:
-	current_terrain_label.text = "Current Terrain: %s" % TERRAIN_NAMES[brush_terrain]
+	current_terrain_label.text = "Current Terrain: %s | Mode: %s" % [TERRAIN_NAMES[brush_terrain], mode_names[brush_mode]]
 	if terrain_option_button:
 		terrain_option_button.select(brush_terrain)
 
@@ -307,6 +352,22 @@ func _input(event: InputEvent) -> void:
 	if not painting_enabled or current_world == null:
 		return
 	
+	# Check for keyboard mode switching (always active, not just in viewport)
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_B:
+				_set_brush_mode(BrushMode.PAINT)
+				return
+			KEY_G:
+				_set_brush_mode(BrushMode.BUCKET)
+				return
+			KEY_R:
+				_set_brush_mode(BrushMode.RECT)
+				return
+			KEY_E:
+				_set_brush_mode(BrushMode.ERASE)
+				return
+	
 	# Only handle input if mouse is over the viewport
 	if not _is_mouse_in_viewport():
 		return
@@ -314,17 +375,31 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				# Left mouse button pressed - start painting
-				print("◆ Left mouse down")
+				print("◆ Left mouse down - Mode: ", mode_names[brush_mode])
 				is_lmb_pressed = true
-				last_painted_cell = Vector2i(-99999, -99999)  # Reset
-				_paint_at_mouse()
+				
+				if brush_mode == BrushMode.RECT:
+					rect_start_cell = _get_mouse_cell()
+				else:
+					last_painted_cell = Vector2i(-99999, -99999)
+				
+				# Paint or bucket fill immediately on click
+				if brush_mode == BrushMode.PAINT or brush_mode == BrushMode.ERASE:
+					_paint_at_mouse()
+				elif brush_mode == BrushMode.BUCKET:
+					_bucket_fill_at_mouse()
+				
 				get_tree().get_root().set_input_as_handled()
 			else:
-				# Left mouse button released - stop painting
 				print("◆ Left mouse up")
 				is_lmb_pressed = false
-				last_painted_cell = Vector2i(-99999, -99999)  # Reset
+				
+				# If in rect mode, fill the rectangle
+				if brush_mode == BrushMode.RECT:
+					_fill_rectangle()
+				
+				last_painted_cell = Vector2i(-99999, -99999)
+				rect_start_cell = Vector2i.ZERO
 				get_tree().get_root().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			brush_terrain = (brush_terrain + 1) % TERRAIN_NAMES.size()
@@ -339,10 +414,96 @@ func _input(event: InputEvent) -> void:
 	
 	# Handle mouse motion for dragging
 	elif event is InputEventMouseMotion:
-		if is_lmb_pressed:
-			# Paint while dragging
+		if is_lmb_pressed and (brush_mode == BrushMode.PAINT or brush_mode == BrushMode.ERASE):
+			# Paint/erase while dragging (works for both modes)
 			_paint_at_mouse()
 			get_tree().get_root().set_input_as_handled()
+
+
+func _get_mouse_cell() -> Vector2i:
+	"""Helper to get the tile cell under the mouse cursor."""
+	var edited_scene = get_tree().edited_scene_root
+	if edited_scene == null:
+		return Vector2i.ZERO
+	
+	var viewport = edited_scene.get_viewport()
+	if viewport == null:
+		return Vector2i.ZERO
+	
+	var mouse_pos = viewport.get_mouse_position()
+	
+	if current_world.has_meta("display_tilemap1"):
+		var tilemap = current_world.get_meta("display_tilemap1")
+		if tilemap:
+			return tilemap.local_to_map(mouse_pos)
+	
+	return Vector2i.ZERO
+
+
+func _bucket_fill_at_mouse() -> void:
+	"""Bucket fill starting from the clicked cell."""
+	if current_world == null or not current_world.has_method("set_tile"):
+		return
+	
+	var start_cell = _get_mouse_cell()
+	var original_terrain = current_world.get_tile(start_cell)
+	
+	# Don't fill if it's already the target terrain
+	if original_terrain == brush_terrain:
+		return
+	
+	print("🪣 Bucket fill from ", start_cell, " replacing ", original_terrain, " with ", brush_terrain)
+	
+	# Flood fill using a queue, constrained to the world bounds
+	var queue: Array[Vector2i] = [start_cell]
+	var filled: Array[Vector2i] = []
+	var bounds = current_world.world_map.get_bounds()
+	
+	while queue.size() > 0:
+		var current = queue.pop_front()
+		
+		if current in filled:
+			continue
+		
+		# Stop if outside the bounds of the world
+		if not current_world.world_map.is_within_bounds(current):
+			continue
+		
+		if current_world.get_tile(current) != original_terrain:
+			continue
+		
+		filled.append(current)
+		current_world.set_tile(current, brush_terrain as int)
+		
+		# Add neighbors to queue
+		for neighbor in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next_cell = current + neighbor
+			if next_cell not in filled:
+				queue.append(next_cell)
+	
+	print("✓ Filled ", filled.size(), " cells (bounds: ", bounds, ")")
+
+
+func _fill_rectangle() -> void:
+	"""Fill a rectangle from rect_start_cell to current mouse position."""
+	if current_world == null or not current_world.has_method("set_tile"):
+		return
+	
+	var end_cell = _get_mouse_cell()
+	
+	var min_x = mini(rect_start_cell.x, end_cell.x)
+	var max_x = maxi(rect_start_cell.x, end_cell.x)
+	var min_y = mini(rect_start_cell.y, end_cell.y)
+	var max_y = maxi(rect_start_cell.y, end_cell.y)
+	
+	var count = 0
+	for x in range(min_x, max_x + 1):
+		for y in range(min_y, max_y + 1):
+			var cell = Vector2i(x, y)
+			current_world.set_tile(cell, brush_terrain as int)
+			count += 1
+	
+	print("▭ Filled rectangle: ", count, " cells")
 
 
 func _paint_at_mouse() -> void:
@@ -373,9 +534,15 @@ func _paint_at_mouse() -> void:
 			if cell != last_painted_cell:
 				last_painted_cell = cell
 				print("  Tile cell: ", cell)
-				current_world.set_tile(cell, brush_terrain)
-				print("✓ Called set_tile(", cell, ", ", brush_terrain, ")")
-				#get_tree().get_root().queue_redraw()
+				
+				# Erase mode paints with default terrain
+				var terrain_to_paint = brush_terrain
+				if brush_mode == BrushMode.ERASE:
+					terrain_to_paint = 0  # DIRT_TAN
+					print("  Erasing at ", cell)
+				
+				current_world.set_tile(cell, terrain_to_paint)
+				print("✓ Called set_tile(", cell, ", ", terrain_to_paint, ")")
 		else:
 			print("✗ display_tilemap1 metadata exists but is null")
 	else:
