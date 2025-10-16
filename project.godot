@@ -15,6 +15,10 @@ run/main_scene="uid://dji7266r8yoiu"
 config/features=PackedStringArray("4.5", "Forward Plus")
 config/icon="res://icon.svg"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/lpc_autotiler/plugin.cfg")
+
 [input]
 
 click={
