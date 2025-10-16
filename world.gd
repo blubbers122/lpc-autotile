@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 
 var world_map: Dictionary[Vector2i, TerrainType] = {}
@@ -6,6 +7,10 @@ var world_map: Dictionary[Vector2i, TerrainType] = {}
 @export var display_tilemap3: TileMapLayer
 @export var display_tilemap4: TileMapLayer
 @onready var current_brush_name: Label = %CurrentBrushName
+
+@export var paint_mode: bool = false
+
+@export var brush_terrain: TerrainType = TerrainType.DIRT_TAN
 
 const SOURCE_ID: int = 1
 
@@ -160,10 +165,9 @@ const LOCAL_ATLAS_OFFSETS: Array[Vector2i] = [
 	Vector2i(1,3), # 1111
 ]
 
-var left_brush_terrain: TerrainType = TerrainType.DIRT_TAN
 
 func _ready() -> void:
-	current_brush_name.text = TERRAIN_NAMES[left_brush_terrain]
+	current_brush_name.text = TERRAIN_NAMES[brush_terrain]
 	for x: int in range(-20, 20):
 		for y: int in range(-20, 20):
 			set_tile(Vector2i(x, y), TerrainType.DIRT_TAN)
@@ -256,18 +260,44 @@ func update_display_tilemap(coords: Vector2i) -> void:
 		display_tilemaps[layer_idx].set_cell(coords, SOURCE_ID, _atlas_coords_data[i])
 		layer_idx += 1
 
+func _is_mouse_in_editor_viewport() -> bool:
+	if not Engine.is_editor_hint():
+		return true  # In game mode, always allow
+
+	# Get the viewport and check if mouse is within reasonable viewport bounds
+	var viewport = get_viewport()
+	if viewport == null:
+		return false
+
+	# Get mouse position relative to the viewport (0,0 is top-left of viewport)
+	var mouse_pos = viewport.get_mouse_position()
+	
+	var editor_camera: Camera2D = EditorInterface.get_editor_viewport_2d().get_camera_2d()
+	#var viewport2d = EditorInterface.get_editor_viewport_2d().global_canvas_transform.origin
+	if editor_camera:
+		
+		print(editor_camera.global_position)
+
+	var viewport_size = viewport.get_size()
+	print(viewport_size, mouse_pos)
+
+	var viewport_rect = viewport.get_visible_rect()
+
+	return viewport_rect.has_point(mouse_pos)
+
+	
+
 func _process(_delta: float) -> void:
+	if not paint_mode or not Engine.is_editor_hint() or not _is_mouse_in_editor_viewport():
+		return
 	var mouse_pos: Vector2i = get_global_mouse_position()
 	var cell: Vector2i = display_tilemap1.local_to_map(mouse_pos)
-	if Input.is_action_pressed("click"):
-		set_tile(cell, left_brush_terrain)
-
-	if Input.is_action_just_pressed('scroll_down'):
-		left_brush_terrain = (left_brush_terrain + 1) % TERRAIN_NAMES.size()
-		current_brush_name.text = TERRAIN_NAMES[left_brush_terrain]
-	elif Input.is_action_just_pressed('scroll_up'):
-		left_brush_terrain = (left_brush_terrain - 1 + TERRAIN_NAMES.size()) % TERRAIN_NAMES.size()
-		current_brush_name.text = TERRAIN_NAMES[left_brush_terrain]
-
-
-		
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		print('click')
+		set_tile(cell, brush_terrain)
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_WHEEL_DOWN):
+		brush_terrain = (brush_terrain + 1) % TERRAIN_NAMES.size()
+		current_brush_name.text = TERRAIN_NAMES[brush_terrain]
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_WHEEL_UP):
+		brush_terrain = (brush_terrain - 1 + TERRAIN_NAMES.size()) % TERRAIN_NAMES.size()
+		current_brush_name.text = TERRAIN_NAMES[brush_terrain]
