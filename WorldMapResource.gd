@@ -2,21 +2,17 @@
 extends Resource
 class_name WorldMapResource
 
-## Dictionary storing terrain type for each tile position
-## Format: Vector2i -> TerrainType (int)
 @export var map: Dictionary[Vector2i, int] = {}
 
-## Bounding box of all used tiles - updated automatically
 var bounds: Rect2i = Rect2i()
 
 func _init() -> void:
-	resource_path = ""  # Allow saving as part of scene
+	resource_path = "" 
 
 func get_terrain(pos: Vector2i) -> int:
-	return map.get(pos, 0)  # Default to DIRT_TAN (0)
+	return map.get(pos, 0)
 
 func set_terrain(pos: Vector2i, terrain_type: int) -> void:
-	# If setting to default terrain (0) and it's not already there, treat as clearing
 	var was_set = pos in map
 	var is_being_cleared = terrain_type == 0
 	
@@ -25,7 +21,6 @@ func set_terrain(pos: Vector2i, terrain_type: int) -> void:
 	else:
 		map[pos] = terrain_type
 	
-	# Update bounding box
 	_update_bounds()
 	emit_changed()
 
@@ -44,17 +39,14 @@ func get_terrain_count() -> int:
 	return map.size()
 
 func get_bounds() -> Rect2i:
-	"""Returns the bounding box of all used tiles."""
 	return bounds
 
 func is_within_bounds(pos: Vector2i) -> bool:
-	"""Check if a position is within the used area bounds."""
 	if bounds.size == Vector2i.ZERO:
-		return true  # If no tiles exist, allow expansion to first tile
+		return true
 	return bounds.has_point(pos)
 
 func _update_bounds() -> void:
-	"""Recalculate bounding box from all tiles in the map."""
 	if map.is_empty():
 		bounds = Rect2i()
 		return
