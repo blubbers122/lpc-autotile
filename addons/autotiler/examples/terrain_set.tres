@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="TerrainSet" load_steps=36 format=3 uid="uid://k14txqb86b21"]
 
-[ext_resource type="Script" uid="uid://d0fjnv3nuit0c" path="res://terrain_set.gd" id="1_fgb2r"]
-[ext_resource type="Script" uid="uid://8jsvqvaj6xij" path="res://terrain.gd" id="2_4pd6g"]
+[ext_resource type="Script" uid="uid://d0fjnv3nuit0c" path="res://addons/autotiler/terrain_set.gd" id="1_fgb2r"]
+[ext_resource type="Script" uid="uid://8jsvqvaj6xij" path="res://addons/autotiler/terrain.gd" id="2_4pd6g"]
 
 [sub_resource type="Resource" id="Resource_lreo8"]
 script = ExtResource("2_4pd6g")

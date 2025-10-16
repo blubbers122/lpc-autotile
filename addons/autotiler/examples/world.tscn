@@ -1,12 +1,12 @@
 [gd_scene load_steps=8 format=4 uid="uid://dji7266r8yoiu"]
 
-[ext_resource type="Texture2D" uid="uid://d3dvgnmro5y4y" path="res://terrain-v7.png" id="1_f3sb7"]
-[ext_resource type="Script" uid="uid://buvf50pvp048o" path="res://multi_layer_autotiler.gd" id="1_fj7yv"]
-[ext_resource type="Script" uid="uid://r5h256ggr80o" path="res://WorldMapResource.gd" id="2_tlwt5"]
-[ext_resource type="Resource" uid="uid://k14txqb86b21" path="res://terrain_set.tres" id="3_aqk2v"]
+[ext_resource type="Script" uid="uid://buvf50pvp048o" path="res://addons/autotiler/multi_layer_autotiler.gd" id="1_ox3xo"]
+[ext_resource type="Script" uid="uid://r5h256ggr80o" path="res://addons/autotiler/WorldMapResource.gd" id="2_cke2y"]
+[ext_resource type="Resource" uid="uid://k14txqb86b21" path="res://addons/autotiler/examples/terrain_set.tres" id="3_kyube"]
+[ext_resource type="Texture2D" uid="uid://d3dvgnmro5y4y" path="res://addons/autotiler/examples/terrain-v7.png" id="4_omfhd"]
 
 [sub_resource type="Resource" id="Resource_aqk2v"]
-script = ExtResource("2_tlwt5")
+script = ExtResource("2_cke2y")
 map = Dictionary[Vector2i, int]({
 Vector2i(-5, -3): 4,
 Vector2i(-5, -2): 4,
@@ -241,7 +241,7 @@ Vector2i(12, 5): 2
 metadata/_custom_type_script = "uid://r5h256ggr80o"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fj7yv"]
-texture = ExtResource("1_f3sb7")
+texture = ExtResource("4_omfhd")
 texture_region_size = Vector2i(32, 32)
 1:3/0 = 0
 4:3/0 = 0
@@ -1732,9 +1732,9 @@ custom_data_layer_0/type = 2
 sources/1 = SubResource("TileSetAtlasSource_fj7yv")
 
 [node name="World" type="Node2D" node_paths=PackedStringArray("display_tilemap1", "display_tilemap2", "display_tilemap3", "display_tilemap4")]
-script = ExtResource("1_fj7yv")
+script = ExtResource("1_ox3xo")
 world_map = SubResource("Resource_aqk2v")
-terrain_set = ExtResource("3_aqk2v")
+terrain_set = ExtResource("3_kyube")
 display_tilemap1 = NodePath("DisplayMap")
 display_tilemap2 = NodePath("DisplayMap2")
 display_tilemap3 = NodePath("DisplayMap3")
