@@ -11,7 +11,6 @@ config_version=5
 [application]
 
 config/name="LPC Autotile"
-run/main_scene="uid://dji7266r8yoiu"
 config/features=PackedStringArray("4.5", "Forward Plus")
 config/icon="res://icon.svg"
 

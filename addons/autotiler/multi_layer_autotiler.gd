@@ -16,8 +16,6 @@ class_name MultiLayerAutotiler extends Node2D
 
 @export var brush_terrain: int = 0
 
-const SOURCE_ID: int = 1
-
 var display_tilemaps: Array[TileMapLayer]:
 	get():
 		return [
@@ -41,21 +39,12 @@ const NEIGHBORS: Array[Vector2i] = [
 func _ready() -> void:
 	current_brush_name.text = terrain_set.terrains[brush_terrain].name
 	
-	# Create or use existing WorldMapResource
 	if world_map == null:
 		world_map = WorldMapResource.new()
-	
-	# Store tilemaps as metadata for the LPC Autotiler plugin
-	set_meta("display_tilemap1", display_tilemap1)
-	set_meta("display_tilemap2", display_tilemap2)
-	set_meta("display_tilemap3", display_tilemap3)
-	set_meta("display_tilemap4", display_tilemap4)
-	
-	print("✓ World initialized with world_map resource")
 
 
 func get_atlas_coords(terrain_type: int, bitmask: int) -> Vector2i:
-	return terrain_set.terrains[terrain_type].atlas_chunk_offset * terrain_set.TERRAIN_TILE_CHUNK_DIMENSIONS + terrain_set.LOCAL_ATLAS_OFFSETS[bitmask]
+	return terrain_set.terrains[terrain_type].atlas_chunk_offset * terrain_set.TERRAIN_CHUNK_DIMENSIONS + terrain_set.LOCAL_ATLAS_OFFSETS[bitmask]
 
 
 func set_tile(cell: Vector2i, terrain_type: int) -> void:
@@ -89,7 +78,7 @@ func get_autotile_bit(terrain_check: int, coords: Vector2i) -> int:
 	neighbor_terrain = get_tile(coords - NEIGHBORS[3])  # ONE
 	if neighbor_terrain == terrain_check:
 		bit |= 8
-	
+
 	return bit
 
 func update_display_tilemap(coords: Vector2i) -> void:
@@ -131,7 +120,7 @@ func update_display_tilemap(coords: Vector2i) -> void:
 	for i: int in 4:
 		if i > 0 and _terrain_data[i] == _terrain_data[i - 1] and _atlas_coords_data[i] == _atlas_coords_data[i - 1]:
 			continue
-		display_tilemaps[layer_idx].set_cell(coords, SOURCE_ID, _atlas_coords_data[i])
+		display_tilemaps[layer_idx].set_cell(coords, terrain_set.SOURCE_IDS[0], _atlas_coords_data[i])
 		layer_idx += 1
 
 func _process(_delta: float) -> void:

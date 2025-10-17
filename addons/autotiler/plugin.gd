@@ -287,12 +287,12 @@ func _input(event: InputEvent) -> void:
 				last_painted_cell = Vector2i(-99999, -99999)
 				rect_start_cell = Vector2i.ZERO
 				get_tree().get_root().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			brush_terrain = (brush_terrain + 1) % 34  # Adjust to terrain count
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			brush_terrain = (brush_terrain + 1) % current_autotiler.terrain_set.terrains.size()  # Adjust to terrain count
 			_update_ui()
 			get_tree().get_root().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			brush_terrain = (brush_terrain - 1 + 34) % 34
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			brush_terrain = (brush_terrain - 1 + current_autotiler.terrain_set.terrains.size()) % current_autotiler.terrain_set.terrains.size()
 			_update_ui()
 			get_tree().get_root().set_input_as_handled()
 	
@@ -395,8 +395,8 @@ func _get_mouse_cell() -> Vector2i:
 	
 	var mouse_pos = viewport.get_mouse_position()
 	
-	if current_autotiler.has_meta("display_tilemap1"):
-		var tilemap = current_autotiler.get_meta("display_tilemap1")
+	if current_autotiler.display_tilemap1:
+		var tilemap = current_autotiler.display_tilemap1
 		if tilemap:
 			return tilemap.local_to_map(mouse_pos)
 	
@@ -485,8 +485,8 @@ func _paint_at_mouse() -> void:
 	var mouse_pos = viewport.get_mouse_position()
 	
 	# Get the first display_tilemap to convert mouse position to map coordinates
-	if current_autotiler.has_meta("display_tilemap1"):
-		var tilemap = current_autotiler.get_meta("display_tilemap1")
+	if current_autotiler.display_tilemap1:
+		var tilemap = current_autotiler.display_tilemap1
 		if tilemap:
 			var cell = tilemap.local_to_map(mouse_pos)
 			
@@ -508,9 +508,9 @@ func _paint_at_mouse() -> void:
 				# Apply the change
 				current_autotiler.set_tile(cell, terrain_to_paint)  # false = don't auto-record
 		else:
-			warn("✗ display_tilemap1 metadata exists but is null")
+			warn("✗ display_tilemap1 exists but is null")
 	else:
-		warn("✗ display_tilemap1 metadata not found")
+		warn("✗ display_tilemap1 property not found")
 
 
 func warn(msg: String) -> void:
